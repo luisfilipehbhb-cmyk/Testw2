@@ -1,0 +1,2643 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Frame.</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Frame.">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&family=DM+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #fff;
+    --card-bg: #f5f5f5;
+    --accent: #c8ff00;
+    --text: #111;
+    --muted: #888;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  header {
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    border-bottom: 1px solid #ddd;
+    height: 56px;
+  }
+
+  .categories-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #111;
+    letter-spacing: 1px;
+    background: #f0f0f0;
+    border: 1.5px solid #ccc;
+    border-radius: 20px;
+    padding: 7px 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.2s, color 0.2s;
+    position: relative;
+  }
+  .categories-btn:active { border-color: #111; color: #111; }
+
+  /* Categories dropdown */
+  .cat-dropdown {
+    display: none;
+    position: fixed;
+    top: 54px;
+    left: 10px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 14px;
+    z-index: 500;
+    min-width: 200px;
+    max-width: 280px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    overflow: hidden;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .cat-dropdown.open { display: block; }
+  .cat-dropdown-item {
+    display: block;
+    width: 100%;
+    padding: 13px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: #111;
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+    transition: background 0.15s;
+  }
+  .cat-dropdown-item:last-child { border-bottom: none; }
+  .cat-dropdown-item:active { background: #f5f5f5; color: #111; }
+  .cat-dropdown-empty {
+    padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: #aaa;
+  }
+
+  .add-group-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 50px;
+    padding: 7px 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #111;
+    transition: transform 0.15s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .add-group-btn:active { transform: scale(0.95); }
+
+  .header-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .header-btn {
+    background: #f0f0f0;
+    border: 1px solid #ccc;
+    border-radius: 50px;
+    padding: 7px 11px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    color: #333;
+    transition: transform 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .header-btn:active { transform: scale(0.95); background: #e0e0e0; }
+
+  .section-label { display: none; }
+
+  #groups-container {
+    position: fixed;
+    top: 56px;
+    left: 0; right: 0; bottom: 0;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #groups-container::-webkit-scrollbar { display: none; }
+
+  .group {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    height: calc(100vh - 56px);
+    max-height: calc(100vh - 56px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+    animation: fadeUp 0.35s ease both;
+  }
+
+  /* No divider needed in snap mode */
+  .group + .group {
+    border-top: none;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Title row */
+  .group-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .group-title {
+    flex: 1;
+    font-size: 30px;
+    font-weight: 700;
+    color: #111;
+    background: #fff;
+    outline: none;
+    border: none;
+    caret-color: #111;
+    cursor: text;
+    word-break: break-word;
+    line-height: 1.3;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .group-title:empty::before {
+    content: attr(data-placeholder);
+    color: #aaa;
+    font-weight: 500;
+    pointer-events: none;
+  }
+
+  .title-line {
+    flex: 1;
+    height: 2px;
+    background: #e0e0dc;
+    border-radius: 2px;
+    transition: background 0.2s;
+  }
+  .group-title-row:has(.group-title:focus) .title-line { background: var(--accent); }
+
+  .delete-group-btn {
+    display: none; /* hidden — replaced by overlay X */
+  }
+
+  /* Floating X overlay on each group */
+  .group {
+    position: relative;
+  }
+
+  .group-delete-overlay {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.06);
+    border: none;
+    color: rgba(0,0,0,0.2);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    transition: color 0.2s, background 0.2s;
+  }
+  .group-delete-overlay:active { color: #f55; background: rgba(200,0,0,0.1); }
+
+  /* Video pair grid */
+  .video-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Empty slot */
+  .slot-empty {
+    background: #f5f5f5;
+    border-radius: var(--radius);
+    aspect-ratio: 9/16;
+    max-height: 55vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    border: 2px dashed #ccc;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .slot-empty:active { background: #eee; border-color: #999; }
+
+  .plus-icon {
+    width: 40px;
+    height: 40px;
+    background: #e0e0e0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    font-size: 24px;
+    color: #666;
+  }
+  .slot-label { font-size: 11px; color: #555; font-weight: 500; }
+
+  .file-input { display: none; }
+
+  /* Card */
+  .card {
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+    border: 3px solid transparent;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    min-height: 0;
+  }
+
+  /* Solo mode: text on top, video below */
+  .solo-card-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .solo-text-block {
+    background: #fff;
+    border-radius: var(--radius);
+    border: 2px solid #111;
+    padding: 10px 14px;
+    min-height: 38px;
+    max-height: 100px;
+    overflow-y: auto;
+  }
+
+  .solo-text-block .solo-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111;
+    text-align: center;
+    text-transform: uppercase;
+    outline: none;
+    width: 100%;
+    word-break: break-word;
+    caret-color: #111;
+    cursor: text;
+    white-space: normal;
+    line-height: 1.5;
+  }
+  .solo-text-block .solo-text:empty::before {
+    content: attr(data-placeholder);
+    color: #bbb;
+    pointer-events: none;
+    font-weight: 500;
+  }
+  .solo-text-block .solo-text mark {
+    background: #111;
+    color: #111;
+    border-radius: 3px;
+    padding: 0 2px;
+    transition: background 0.2s, color 0.2s;
+  }
+  body.reveal-mode .solo-text-block .solo-text mark {
+    background: #111;
+    color: #fff;
+  }
+
+  .card.correct {
+    border-color: #39ff14;
+    box-shadow: 0 0 0 2px #39ff14, 0 0 18px 4px rgba(57,255,20,0.45);
+  }
+
+  .card.wrong {
+    border-color: #ff2020;
+    box-shadow: 0 0 0 2px #ff2020, 0 0 18px 4px rgba(255,32,32,0.45);
+  }
+
+  /* Sound indicator */
+  .sound-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    font-size: 16px;
+    z-index: 5;
+    pointer-events: none;
+    display: none;
+  }
+
+  .video-wrap {
+    position: relative;
+    aspect-ratio: 9/16;
+    background: #000;
+    overflow: hidden;
+    max-height: calc(100vh - 210px);
+    flex-shrink: 1;
+    min-height: 0;
+    transition: filter 0.3s ease;
+  }
+  .video-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  .remove-btn {
+    position: absolute;
+    top: 7px; right: 7px;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 6;
+    transition: background 0.2s;
+  }
+  .remove-btn:active { background: rgba(200,0,0,0.7); }
+
+  .text-toggle-btn {
+    position: absolute;
+    top: 7px; left: 7px;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 6;
+    opacity: 0.4;
+    transition: opacity 0.2s;
+  }
+  .text-toggle-btn:active { opacity: 1; }
+  .text-toggle-btn.active { opacity: 0.9; background: rgba(200,255,0,0.4); }
+
+  /* White cover for side slots in abc mode */
+  .video-cover {
+    position: absolute;
+    inset: 0;
+    background: #2a2a2a;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: opacity 0.2s;
+  }
+  .video-cover:active { opacity: 0.8; }
+
+  .card-text-wrap {
+    background: #fff;
+    padding: 8px 8px 10px;
+    min-height: 42px;
+    max-height: 80px;
+    overflow-y: auto;
+    border-top: 2px solid transparent;
+    border: 2px solid #111;
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    transition: border-color 0.15s;
+    flex-shrink: 0;
+  }
+  .card-text-wrap:has(.card-text:focus) { border-top-color: var(--accent); }
+
+  /* Left slot = red background, right slot = green background */
+  .card[data-role="left"] .card-text-wrap  { background: rgba(255,32,32,0.15); border-color: #ff2020; }
+  .card[data-role="right"] .card-text-wrap { background: rgba(57,255,20,0.12); border-color: #39ff14; }
+
+  .card-text {
+    font-size: 12px;
+    color: #444;
+    line-height: 1.55;
+    outline: none;
+    width: 100%;
+    word-break: break-word;
+    caret-color: var(--text);
+    cursor: text;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+  .card-text:empty::before {
+    content: attr(data-placeholder);
+    color: #bbb;
+    pointer-events: none;
+  }
+  .card-text mark {
+    background: #111;
+    color: #111;
+    border-radius: 3px;
+    padding: 0 2px;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .card.neon-hidden {
+    border-color: transparent !important;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14) !important;
+  }
+
+  /* Revealed state - white text visible, background stays black */
+  body.reveal-mode .card-text mark {
+    background: #111;
+    color: #fff;
+  }
+
+  /* Unlock-all floating button */
+  .unlock-all-btn {
+    position: fixed;
+    bottom: 152px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    font-size: 24px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    color: #111;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 200;
+    transition: transform 0.15s, background 0.2s, color 0.2s;
+  }
+  .unlock-all-btn:active { transform: scale(0.92); }
+  .unlock-all-btn.active { background: #39ff14; color: #111; }
+
+  /* When unlock-all is active, hide all video covers */
+  body.unlock-all-mode .video-cover {
+    display: none !important;
+  }
+  /* When unlock-all is active, show text for side slots that aren't explicitly hidden by T */
+  body.unlock-all-mode .card[data-role="left"] .card-text-wrap.unlock-visible,
+  body.unlock-all-mode .card[data-role="right"] .card-text-wrap.unlock-visible {
+    display: block !important;
+  }
+
+  /* Eye floating button */
+  .eye-btn {
+    position: fixed;
+    bottom: 28px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 200;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .eye-btn:active { transform: scale(0.92); }
+  .eye-btn.active { background: #111; border: 2px solid #fff; }
+
+  .neon-clear-btn {
+    position: fixed;
+    bottom: 90px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 200;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .neon-clear-btn:active { transform: scale(0.92); }
+  .neon-clear-btn.active { background: #111; border: 2px solid #f55; }
+
+  /* ── MODE SELECTOR ── */
+  .mode-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 300;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .mode-overlay.open { display: flex; }
+
+  .mode-sheet {
+    background: #111;
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 24px 16px 40px;
+    animation: slideUp 0.28s ease;
+  }
+
+  .mode-sheet-title {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #555;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .mode-options {
+    display: flex;
+    gap: 12px;
+  }
+
+  .mode-option {
+    flex: 1;
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 14px;
+    padding: 18px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .mode-option:active { background: #222; border-color: var(--accent); }
+
+  .mode-preview {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 48px;
+  }
+
+  .mode-preview .vbar {
+    background: #444;
+    border-radius: 4px;
+    width: 22px;
+  }
+  .mode-preview .vbar.center { height: 48px; background: var(--accent); }
+  .mode-preview .vbar.side   { height: 36px; background: #666; }
+  .mode-preview .vbar.pair   { height: 44px; background: #666; }
+
+  .mode-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+  .mode-desc {
+    font-size: 10px;
+    color: #666;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* ── NOTE MODE ── */
+  /* ── NOTE MODE ── */
+  .note-group { padding: 0 12px 12px; width: 72%; margin: 0 auto; }
+
+  /* Note card: same aspect ratio as video cards, white background */
+  .note-card-wrap {
+    position: relative;
+    aspect-ratio: 9/16;
+    max-height: calc(100vh - 230px);
+    background: #fff;
+    border-radius: var(--radius);
+    border: 2px solid #111;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Title inside card — large, dominant, easy to read */
+  .note-card-title {
+    background: #fff;
+    border-bottom: 2px solid #111;
+    padding: 14px 44px 14px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #111;
+    letter-spacing: -0.3px;
+    outline: none;
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  .note-card-title:empty::before { content: attr(data-placeholder); color: #bbb; font-weight: 400; }
+
+  /* Delete button overlaying top-right */
+  .note-delete-btn {
+    position: absolute;
+    top: 7px; right: 7px;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 6;
+  }
+  .note-delete-btn:active { background: rgba(200,0,0,0.7); }
+
+  /* Text area — smaller, secondary role */
+  .note-text-wrap {
+    background: #fff;
+    flex: 0 0 auto;
+    max-height: 38%;
+    padding: 10px 10px 50px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-top: none;
+  }
+  .note-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #111;
+    outline: none;
+    min-height: 40px;
+    word-break: break-word;
+    white-space: normal;
+  }
+  .note-text:empty::before { content: attr(data-placeholder); color: #bbb; pointer-events: none; }
+  .note-text mark { background: #111; color: #111; border-radius: 3px; padding: 0 2px; transition: background 0.2s, color 0.2s; }
+  body.reveal-mode .note-text mark { background: #111; color: #fff; }
+
+  /* Video reference button — bottom-right inside card */
+  .note-video-btn {
+    position: absolute;
+    bottom: 10px; right: 10px;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    background: #f0f0f0;
+    color: #888;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    z-index: 5;
+  }
+  .note-video-btn:active { transform: scale(0.9); }
+  .note-video-btn.has-video { border-color: var(--accent); background: #f5ffe0; color: #5a8a00; }
+
+  /* Note player overlay */
+  .note-player-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 300; align-items: center; justify-content: center; flex-direction: column; }
+  .note-player-overlay.open { display: flex; }
+  .note-player-inner { position: relative; width: 90vw; max-width: 420px; border-radius: 16px; overflow: hidden; background: #000; }
+  .note-player-inner video { width: 100%; max-height: 75vh; display: block; object-fit: contain; background: #000; }
+  .note-player-close { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,0.7); border: none; color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
+
+  /* ── CATEGORIES ── */
+  .category-badge {
+    position: absolute;
+    top: 12px;
+    left: 10px;
+    z-index: 10;
+    background: rgba(255,255,255,0.9);
+    border: 1.5px solid #ccc;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    cursor: pointer;
+    white-space: nowrap;
+    max-width: 54%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: border-color 0.2s, color 0.2s;
+    user-select: none;
+  }
+  .category-badge:hover, .category-badge:active { border-color: #111; color: #111; }
+  .category-badge.has-cat { border-color: #111; color: #111; background: rgba(255,255,255,0.95); }
+
+  /* Category picker modal */
+  .cat-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 400;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .cat-modal-overlay.open { display: flex; }
+  .cat-modal {
+    background: #111;
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 520px;
+    padding: 0 0 32px;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .cat-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 18px 12px;
+    border-bottom: 1px solid #222;
+    flex-shrink: 0;
+  }
+  .cat-modal-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+  .cat-modal-close {
+    background: none;
+    border: none;
+    color: #777;
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .cat-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0;
+  }
+  .cat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    color: #ddd;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .cat-item:active { background: #1e1e1e; }
+  .cat-item.selected { color: var(--accent); }
+  .cat-item-del {
+    background: none;
+    border: none;
+    color: #444;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 6px;
+    transition: color 0.2s;
+  }
+  .cat-item-del:active { color: #f44; }
+  .cat-add-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px 0;
+    border-top: 1px solid #222;
+    flex-shrink: 0;
+  }
+  .cat-add-input {
+    flex: 1;
+    background: #1a1a1a;
+    border: 1.5px solid #333;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: #fff;
+    outline: none;
+  }
+  .cat-add-input::placeholder { color: #444; }
+  .cat-add-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #000;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Category section divider in scroll */
+  .category-section-header {
+    padding: 8px 16px 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #555;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  /* ── TRIO LAYOUT ── */
+  .video-trio {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .trio-center {
+    flex: 1.15;
+  }
+
+  .trio-side {
+    flex: 1;
+    margin-top: 32px;
+  }
+
+  /* Bottom bar */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    padding: 10px 16px 14px;
+    background: var(--bg);
+    border-top: 1px solid #ddd;
+    display: flex;
+    justify-content: center;
+  }
+
+  .all-texts-btn {
+    background: #111;
+    color: #fff;
+    border: 2px solid var(--accent);
+    border-radius: 50px;
+    padding: 11px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.15s;
+  }
+  .all-texts-btn:active { transform: scale(0.97); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 200;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 40px;
+    max-height: 72vh;
+    overflow-y: auto;
+    animation: slideUp 0.28s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #888; }
+
+  .modal-group { margin-bottom: 18px; }
+  .modal-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #eee;
+  }
+  .text-item { padding: 8px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; color: #333; line-height: 1.5; }
+  .text-item:last-child { border-bottom: none; }
+  .text-item .label { font-size: 10px; font-weight: 600; color: #bbb; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
+  .empty-msg { text-align: center; color: #bbb; padding: 32px 0; font-size: 14px; }
+
+  /* ── FILTER BUTTON ── */
+  .filter-fab {
+    position: fixed;
+    bottom: 214px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    color: #111;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 200;
+    transition: transform 0.15s, background 0.2s, color 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .filter-fab:active { transform: scale(0.92); }
+  .filter-fab.active { background: var(--accent); color: #111; }
+
+  /* ── FILTER SHEET ── */
+  .filter-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 350;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .filter-overlay.open { display: flex; }
+
+  .filter-sheet {
+    background: #111;
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 44px;
+    animation: slideUp 0.28s ease;
+  }
+
+  .filter-sheet-title {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #555;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .filter-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .filter-option {
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 12px;
+    padding: 16px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .filter-option:active { background: #222; }
+  .filter-option.selected { border-color: var(--accent); background: rgba(200,255,0,0.07); }
+
+  .filter-option-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+  .filter-option-desc {
+    font-size: 10px;
+    color: #666;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .filter-option.selected .filter-option-label { color: var(--accent); }
+
+  .filter-clear-btn {
+    margin-top: 14px;
+    width: 100%;
+    background: none;
+    border: 1.5px solid #333;
+    border-radius: 12px;
+    padding: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .filter-clear-btn:active { border-color: #555; color: #aaa; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="position:relative;">
+    <button class="categories-btn" id="categoriesBtn" onclick="toggleCatDropdown()">☰ CATEGORIAS</button>
+    <div class="cat-dropdown" id="catDropdown"></div>
+  </div>
+  <div class="header-btns">
+    <button class="header-btn" onclick="exportData()">⬆ Exportar</button>
+    <button class="header-btn" onclick="document.getElementById('importInput').click()">⬇ Importar</button>
+    <button class="add-group-btn" id="addGroupBtn" onclick="openModeSelector()">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Novo grupo
+    </button>
+  </div>
+</header>
+
+<div class="section-label">Sua Galeria</div>
+<div style="text-align:center;color:#999;font-size:11px;letter-spacing:1px;padding:4px 0 8px;font-family:'DM Sans',sans-serif;" id="navCounter"></div>
+<div id="groups-container"></div>
+
+<input type="file" class="file-input" id="fileInput" accept="video/*,image/*">
+<input type="file" class="file-input" id="importInput" accept=".json">
+
+<button class="unlock-all-btn" id="unlockAllBtn" onclick="toggleUnlockAll()">R</button>
+<button class="neon-clear-btn" id="neonClearBtn" onclick="toggleNeonClear()">🔴</button>
+<button class="eye-btn" id="eyeBtn" onclick="toggleReveal()">👁️</button>
+<button class="filter-fab" id="filterFab" onclick="openFilterSheet()">FILTRO</button>
+
+<!-- Filter sheet overlay -->
+<div class="filter-overlay" id="filterOverlay" onclick="closeFilterSheet(event)">
+  <div class="filter-sheet">
+    <div class="filter-sheet-title">Filtrar por modo</div>
+    <div class="filter-options">
+      <div class="filter-option" id="filter-solo" onclick="applyFilter('solo')">
+        <div class="filter-option-label">SOLO</div>
+        <div class="filter-option-desc">Um vídeo/foto centralizado</div>
+      </div>
+      <div class="filter-option" id="filter-ab" onclick="applyFilter('ab')">
+        <div class="filter-option-label">A + B</div>
+        <div class="filter-option-desc">Dois vídeos lado a lado</div>
+      </div>
+      <div class="filter-option" id="filter-abc" onclick="applyFilter('abc')">
+        <div class="filter-option-label">A + B + C</div>
+        <div class="filter-option-desc">Trio com referência central</div>
+      </div>
+      <div class="filter-option" id="filter-note" onclick="applyFilter('note')">
+        <div class="filter-option-label">NOTA</div>
+        <div class="filter-option-desc">Bloco de texto</div>
+      </div>
+    </div>
+    <button class="filter-clear-btn" onclick="clearFilter()">Mostrar todos</button>
+  </div>
+</div>
+
+<!-- Mode selector -->
+<div class="mode-overlay" id="modeOverlay" onclick="closeModeSelector(event)">
+  <div class="mode-sheet">
+    <div class="mode-sheet-title">Escolha o modo</div>
+    <div class="mode-options">
+
+      <div class="mode-option" onclick="addGroup(false,'ab')">
+        <div class="mode-preview">
+          <div class="vbar pair"></div>
+          <div class="vbar pair"></div>
+        </div>
+        <div class="mode-label">A + B</div>
+        <div class="mode-desc">Dois vídeos lado a lado</div>
+      </div>
+
+      <div class="mode-option" onclick="addGroup(false,'abc')">
+        <div class="mode-preview">
+          <div class="vbar side"></div>
+          <div class="vbar center"></div>
+          <div class="vbar side"></div>
+        </div>
+        <div class="mode-label">A + B + C</div>
+        <div class="mode-desc">Vídeo central de referência + par certo/errado</div>
+      </div>
+
+
+      <div class="mode-option" onclick="addGroup(false,'solo')">
+        <div class="mode-preview">
+          <div class="vbar center" style="width:32px;"></div>
+        </div>
+        <div class="mode-label">SOLO</div>
+        <div class="mode-desc">Um único vídeo/foto centralizado</div>
+      </div>
+
+      <div class="mode-option" onclick="addGroup(false,'note')">
+        <div class="mode-preview" style="flex-direction:column;gap:4px;align-items:flex-start;">
+          <div style="height:6px;width:56px;background:#555;border-radius:3px;"></div>
+          <div style="height:6px;width:40px;background:#444;border-radius:3px;"></div>
+          <div style="height:6px;width:50px;background:#444;border-radius:3px;"></div>
+        </div>
+        <div class="mode-label">NOTA</div>
+        <div class="mode-desc">Bloco de texto + vídeo de referência oculto</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+<!-- Category picker modal -->
+<div class="cat-modal-overlay" id="catModalOverlay">
+  <div class="cat-modal">
+    <div class="cat-modal-header">
+      <span class="cat-modal-title">CATEGORIA</span>
+      <button class="cat-modal-close" onclick="closeCatModal()">✕</button>
+    </div>
+    <div class="cat-list" id="catList"></div>
+    <div class="cat-add-row">
+      <input class="cat-add-input" id="catAddInput" placeholder="Nova categoria... ex: Muay Thai 🥊" />
+      <button class="cat-add-btn" onclick="addNewCategory()">ADD</button>
+    </div>
+  </div>
+</div>
+
+<!-- Note video player overlay -->
+<div class="note-player-overlay" id="notePlayerOverlay">
+  <div class="note-player-inner">
+    <button class="note-player-close" onclick="closeNotePlayer()">✕</button>
+    <video id="notePlayerVideo" controls playsinline webkit-playsinline></video>
+  </div>
+</div>
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let groups = [];           // metadata only (no videoUrl, no blobs)
+let currentGroupIndex = 0;
+let pendingSlotId = null;
+let activeBlobUrls = [];   // { url, video } — track active blobs
+
+// ═══════════════════════════════════════════════════════
+// INDEXEDDB — stores ArrayBuffer per slot (not base64)
+// ═══════════════════════════════════════════════════════
+const DB_NAME  = 'frameApp2';
+const DB_META  = 'meta';
+const DB_VIDEO = 'videos';
+let _db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (_db) return resolve(_db);
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(DB_META))  db.createObjectStore(DB_META);
+      if (!db.objectStoreNames.contains(DB_VIDEO)) db.createObjectStore(DB_VIDEO);
+    };
+    req.onsuccess = e => { _db = e.target.result; resolve(_db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbPut(store, key, value) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(value, key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+async function dbGet(store, key) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+async function dbDelete(store, key) {
+  const db = await openDB();
+  return new Promise((res) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => res();
+  });
+}
+
+// Save video as ArrayBuffer — much faster than base64
+async function saveVideoToDB(slotId, file) {
+  const buf = await file.arrayBuffer();
+  await dbPut(DB_VIDEO, slotId, { buffer: buf, type: file.type });
+}
+
+async function getVideoBlob(slotId) {
+  const data = await dbGet(DB_VIDEO, slotId);
+  if (!data) return null;
+  return new Blob([data.buffer], { type: data.type });
+}
+
+// ═══════════════════════════════════════════════════════
+// METADATA — localStorage for groups (fast, no async)
+// ═══════════════════════════════════════════════════════
+function saveMeta() {
+  const meta = groups.map(g => ({
+    id: g.id, title: g.title, mode: g.mode, neonHidden: g.neonHidden || false, category: g.category || null,
+    slots: g.slots.map(s => ({
+      id: s.id, text: s.text, mark: s.mark,
+      hasVideo: s.hasVideo || false, role: s.role || null,
+      fileType: s.fileType || null, textToggled: s.textToggled || false
+    }))
+  }));
+  localStorage.setItem('frame_meta', JSON.stringify(meta));
+}
+
+function loadMeta() {
+  try {
+    const raw = localStorage.getItem('frame_meta');
+    if (!raw) return false;
+    const meta = JSON.parse(raw);
+    if (!meta || !meta.length) return false;
+    groups = meta.map(g => ({
+      id: g.id, title: g.title || '', mode: g.mode || 'ab', neonHidden: g.neonHidden || false, category: g.category || null,
+      slots: g.slots.map(s => ({
+        id: s.id, text: s.text || '', mark: s.mark || null,
+        hasVideo: s.hasVideo || false, role: s.role || null,
+        fileType: s.fileType || null,
+        textToggled: s.textToggled || false,
+        videoUrl: null
+      }))
+    }));
+    return true;
+  } catch(e) { return false; }
+}
+
+// ═══════════════════════════════════════════════════════
+// BLOB MANAGEMENT — THE CRITICAL PART (from README)
+// ═══════════════════════════════════════════════════════
+function revokeAllBlobs() {
+  activeBlobUrls.forEach(({ url, video }) => {
+    if (video && video.tagName === 'VIDEO') {
+      video.pause();
+      video.removeAttribute('src');
+      video.load(); // CRITICAL: forces Android to release hardware decoder
+    } else if (video) {
+      video.removeAttribute('src'); // for img elements
+    }
+    URL.revokeObjectURL(url);
+  });
+  activeBlobUrls = [];
+}
+
+function trackBlob(url, video) {
+  activeBlobUrls.push({ url, video });
+}
+
+// ═══════════════════════════════════════════════════════
+// STAGE — single group in DOM at a time
+// ═══════════════════════════════════════════════════════
+async function renderGroup(index) {
+  if (index < 0 || index >= groups.length) return;
+
+  // 1. Release all previous blobs and decoders
+  revokeAllBlobs();
+
+  // 2. Destroy previous DOM
+  const container = document.getElementById('groups-container');
+  container.innerHTML = '';
+
+  const g = groups[index];
+  currentGroupIndex = index;
+
+  // Update nav counter
+  updateNavCounter();
+
+  // 3. Build fresh group element
+  const groupEl = buildGroupEl(g);
+  container.appendChild(groupEl);
+
+  // 3b. Force fit to screen — measure real available height and set video max-height
+  fitGroupToScreen(groupEl);
+
+  // 4. Load all blobs in parallel, then play all videos simultaneously
+  const unlockActive = document.body.classList.contains('unlock-all-mode');
+
+  const loadTasks = g.slots.filter(s => s.hasVideo && s.role !== 'note-video').map(async slot => {
+    const isImage = slot.fileType && slot.fileType.startsWith('image/');
+    try {
+      const blob = await getVideoBlob(slot.id);
+      if (!blob) return null;
+      const url = URL.createObjectURL(blob);
+      slot.videoUrl = url;
+
+      if (isImage) {
+        const imgEl = groupEl.querySelector('.card[data-sid="' + slot.id + '"] img.slot-media');
+        if (imgEl) { trackBlob(url, imgEl); imgEl.src = url; }
+        return null;
+      }
+
+      const videoEl = groupEl.querySelector('[data-slot-id="' + slot.id + '"] video, .card[data-sid="' + slot.id + '"] video');
+      if (!videoEl) return null;
+      trackBlob(url, videoEl);
+
+      const isCovered = g.mode === 'abc' && slot.role !== 'center';
+      const isNoteVideo = slot.role === 'note-video';
+      const shouldPlay = !isCovered && !isNoteVideo || (isCovered && unlockActive);
+      if (isCovered && unlockActive) { videoEl.muted = true; videoEl.loop = true; }
+
+      return await new Promise(resolve => {
+        const done = () => resolve(shouldPlay ? videoEl : null);
+        videoEl.addEventListener('canplay', done, { once: true });
+        videoEl.addEventListener('error', done, { once: true });
+        videoEl.src = url;
+        videoEl.load();
+      });
+    } catch(e) { return null; }
+  });
+
+  const videosToPlay = (await Promise.all(loadTasks)).filter(Boolean);
+  videosToPlay.forEach(v => safePlay(v));
+}
+
+function fitGroupToScreen(groupEl) {
+  // Run after paint so getBoundingClientRect is accurate
+  requestAnimationFrame(() => {
+    const container = document.getElementById('groups-container');
+    const available = container.clientHeight; // height of the scrollable area
+    const groupPadTop = 16, groupPadBottom = 16, gap = 10;
+
+    // Measure non-video parts: category badge, text wraps, etc.
+    let fixedHeight = groupPadTop + groupPadBottom;
+
+    // Sum height of all direct children except video-pair/trio
+    groupEl.childNodes.forEach(child => {
+      if (!child.classList) return;
+      if (child.classList.contains('video-pair') || child.classList.contains('video-trio') || child.classList.contains('note-group')) return;
+      fixedHeight += child.offsetHeight + gap;
+    });
+
+    // For video groups: measure text wraps inside cards
+    let textWrapHeight = 0;
+    groupEl.querySelectorAll('.card-text-wrap').forEach(tw => {
+      if (tw.offsetHeight > textWrapHeight) textWrapHeight = tw.offsetHeight;
+    });
+
+    // Available for video = total - fixed - tallest text wrap
+    const maxVidH = Math.floor(available - fixedHeight - textWrapHeight - gap * 2);
+
+    // Apply to all video-wraps
+    groupEl.querySelectorAll('.video-wrap').forEach(vw => {
+      vw.style.maxHeight = maxVidH + 'px';
+    });
+
+    // Apply to note card
+    const noteCard = groupEl.querySelector('.note-card-wrap');
+    if (noteCard) {
+      noteCard.style.maxHeight = (available - fixedHeight - gap) + 'px';
+    }
+  });
+}
+
+function safePlay(video) {
+  if (!video || !video.src) return;
+  video.play().catch(() => {});
+}
+
+function updateNavCounter() {
+  const el = document.getElementById('navCounter');
+  if (!el) return;
+  if (activeFilter) {
+    const filtered = groups.filter(g => g.mode === activeFilter);
+    const pos = filtered.findIndex(g => g === groups[currentGroupIndex]);
+    el.textContent = (pos + 1) + ' / ' + filtered.length + ' (' + activeFilter.toUpperCase() + ')';
+  } else {
+    el.textContent = (currentGroupIndex + 1) + ' / ' + groups.length;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// SCROLL NAVIGATION
+// ═══════════════════════════════════════════════════════
+let _scrollLock = false;
+
+function setupScroll() {
+  const container = document.getElementById('groups-container');
+  let startY = 0;
+
+  container.addEventListener('touchstart', e => {
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  container.addEventListener('touchend', e => {
+    if (_scrollLock) return;
+    const dy = startY - e.changedTouches[0].clientY;
+    if (Math.abs(dy) < 40) return; // too small
+    _scrollLock = true;
+    if (dy > 0 && currentGroupIndex < groups.length - 1) {
+      renderGroup(currentGroupIndex + 1);
+    } else if (dy < 0 && currentGroupIndex > 0) {
+      renderGroup(currentGroupIndex - 1);
+    }
+    setTimeout(() => { _scrollLock = false; }, 400);
+  }, { passive: true });
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD GROUP DOM
+// ═══════════════════════════════════════════════════════
+function buildGroupEl(g) {
+  const groupEl = document.createElement('div');
+  groupEl.className = 'group';
+  groupEl.dataset.gid = g.id;
+
+  // Delete overlay
+  const delOverlay = document.createElement('button');
+  delOverlay.className = 'group-delete-overlay';
+  delOverlay.innerHTML = '✕';
+  delOverlay.addEventListener('click', () => deleteGroup(g.id));
+  groupEl.appendChild(delOverlay);
+
+  // Category badge (top-left)
+  const catBadge = document.createElement('div');
+  catBadge.className = 'category-badge' + (g.category ? ' has-cat' : '');
+  catBadge.textContent = g.category || '+ categoria';
+  catBadge.addEventListener('click', (e) => { e.stopPropagation(); openCatModal(g.id); });
+  groupEl.appendChild(catBadge);
+
+  if (g.mode === 'solo') {
+    // Solo: just one centered card, full width
+    const slot = g.slots[0];
+    const trio = document.createElement('div');
+    trio.className = 'video-trio';
+    trio.style.justifyContent = 'center';
+
+    const centerWrap = document.createElement('div');
+    centerWrap.className = 'trio-center';
+    centerWrap.style.flex = '1';
+    centerWrap.style.maxWidth = '75%';
+    centerWrap.appendChild(buildSlotEl(g, slot));
+    trio.appendChild(centerWrap);
+    groupEl.appendChild(trio);
+
+  } else if (g.mode === 'abc') {
+    const trio = document.createElement('div');
+    trio.className = 'video-trio';
+
+    const center = g.slots.find(s => s.role === 'center');
+    const left   = g.slots.find(s => s.role === 'left');
+    const right  = g.slots.find(s => s.role === 'right');
+
+    const leftWrap = document.createElement('div');
+    leftWrap.className = 'trio-side';
+    leftWrap.appendChild(buildSlotEl(g, left));
+
+    const centerWrap = document.createElement('div');
+    centerWrap.className = 'trio-center';
+    centerWrap.appendChild(buildSlotEl(g, center));
+
+    const rightWrap = document.createElement('div');
+    rightWrap.className = 'trio-side';
+    rightWrap.appendChild(buildSlotEl(g, right));
+
+    trio.appendChild(leftWrap);
+    trio.appendChild(centerWrap);
+    trio.appendChild(rightWrap);
+    groupEl.appendChild(trio);
+  } else if (g.mode === 'note') {
+    buildNoteGroupEl(g, groupEl);
+  } else {
+    // Title row
+    const titleRow = document.createElement('div');
+    titleRow.className = 'group-title-row';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'group-title';
+    titleEl.contentEditable = 'true';
+    titleEl.spellcheck = false;
+    titleEl.dataset.placeholder = 'TÍTULO';
+    if (g.title) titleEl.innerText = g.title;
+    titleEl.addEventListener('input', () => { g.title = titleEl.innerText; saveMeta(); });
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-group-btn';
+    delBtn.innerHTML = '✕';
+    delBtn.addEventListener('click', () => deleteGroup(g.id));
+    titleRow.appendChild(titleEl);
+    titleRow.appendChild(delBtn);
+    groupEl.appendChild(titleRow);
+
+    const pair = document.createElement('div');
+    pair.className = 'video-pair';
+    g.slots.forEach(slot => pair.appendChild(buildSlotEl(g, slot)));
+    groupEl.appendChild(pair);
+  }
+
+  return groupEl;
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD NOTE GROUP DOM
+// ═══════════════════════════════════════════════════════
+function buildNoteGroupEl(g, groupEl) {
+  const noteSlot  = g.slots.find(s => s.role === 'note-text');
+  const videoSlot = g.slots.find(s => s.role === 'note-video');
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'note-group';
+
+  // Card wrap (9/16 aspect ratio, white)
+  const cardWrap = document.createElement('div');
+  cardWrap.className = 'note-card-wrap';
+
+  // Title inside card (white bg, black text)
+  const titleEl = document.createElement('div');
+  titleEl.className = 'note-card-title';
+  titleEl.contentEditable = 'true';
+  titleEl.spellcheck = false;
+  titleEl.dataset.placeholder = 'TÍTULO';
+  if (g.title) titleEl.innerText = g.title;
+  titleEl.addEventListener('input', () => { g.title = titleEl.innerText; saveMeta(); });
+  cardWrap.appendChild(titleEl);
+
+  // Delete button overlaying top-right
+  const delBtn = document.createElement('button');
+  delBtn.className = 'note-delete-btn';
+  delBtn.innerHTML = '✕';
+  delBtn.addEventListener('click', () => deleteGroup(g.id));
+  cardWrap.appendChild(delBtn);
+
+  // Text area (white bg, black text, fills remaining space)
+  const textWrap = document.createElement('div');
+  textWrap.className = 'note-text-wrap';
+
+  const textEl = document.createElement('div');
+  textEl.className = 'note-text';
+  textEl.contentEditable = 'true';
+  textEl.spellcheck = false;
+  textEl.dataset.placeholder = 'Escreva sua anotação aqui...';
+  if (noteSlot && noteSlot.text) textEl.innerHTML = noteSlot.text;
+
+  textEl.addEventListener('input', () => {
+    if (noteSlot) { noteSlot.text = textEl.innerHTML; saveMeta(); }
+  });
+  // Quote highlight — same as other groups
+  textEl.addEventListener('blur', () => applyQuoteHighlight(textEl));
+  if (noteSlot && noteSlot.text) setTimeout(() => applyQuoteHighlight(textEl), 0);
+
+  textWrap.appendChild(textEl);
+  cardWrap.appendChild(textWrap);
+
+  // Video reference button — bottom-right inside card
+  const vidBtn = document.createElement('button');
+  vidBtn.className = 'note-video-btn' + (videoSlot && videoSlot.hasVideo ? ' has-video' : '');
+  vidBtn.innerHTML = videoSlot && videoSlot.hasVideo ? '▶' : '+';
+  vidBtn.title = videoSlot && videoSlot.hasVideo ? 'Ver vídeo de referência' : 'Adicionar vídeo de referência';
+
+  vidBtn.addEventListener('click', async () => {
+    if (videoSlot && videoSlot.hasVideo) {
+      const overlay = document.getElementById('notePlayerOverlay');
+      const playerVid = document.getElementById('notePlayerVideo');
+      const blob = await getVideoBlob(videoSlot.id);
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      playerVid.src = url;
+      playerVid._blobUrl = url;
+      overlay.classList.add('open');
+      playerVid.play().catch(() => {});
+    } else {
+      pendingSlotId = videoSlot.id;
+      document.getElementById('fileInput').click();
+    }
+  });
+
+  // Long-press to remove video reference
+  let pressTimer;
+  vidBtn.addEventListener('pointerdown', () => {
+    pressTimer = setTimeout(() => {
+      if (videoSlot && videoSlot.hasVideo) {
+        if (confirm('Remover vídeo de referência?')) {
+          dbDelete(DB_VIDEO, videoSlot.id);
+          videoSlot.hasVideo = false;
+          videoSlot.fileType = null;
+          videoSlot.videoUrl = null;
+          saveMeta();
+          vidBtn.className = 'note-video-btn';
+          vidBtn.innerHTML = '+';
+          vidBtn.title = 'Adicionar vídeo de referência';
+        }
+      }
+    }, 600);
+  });
+  vidBtn.addEventListener('pointerup', () => clearTimeout(pressTimer));
+  vidBtn.addEventListener('pointerleave', () => clearTimeout(pressTimer));
+
+  cardWrap.appendChild(vidBtn);
+  wrapper.appendChild(cardWrap);
+  groupEl.appendChild(wrapper);
+}
+
+function closeNotePlayer() {
+  const overlay = document.getElementById('notePlayerOverlay');
+  const playerVid = document.getElementById('notePlayerVideo');
+  overlay.classList.remove('open');
+  playerVid.pause();
+  if (playerVid._blobUrl) { URL.revokeObjectURL(playerVid._blobUrl); playerVid._blobUrl = null; }
+  playerVid.removeAttribute('src');
+  playerVid.load();
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD SLOT DOM
+// ═══════════════════════════════════════════════════════
+function buildSlotEl(g, slot, skipText) {
+  if (!slot.hasVideo) {
+    const empty = document.createElement('div');
+    empty.className = 'slot-empty';
+    empty.dataset.slotId = slot.id;
+    empty.innerHTML = `<div class="plus-icon">+</div><span class="slot-label">Adicionar vídeo</span>`;
+    empty.addEventListener('click', () => {
+      pendingSlotId = slot.id;
+      document.getElementById('fileInput').click();
+    });
+    return empty;
+  }
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.sid = slot.id;
+  if (slot.role) card.dataset.role = slot.role;
+
+  if (g.neonHidden) card.classList.add('neon-hidden');
+
+  // Neon for abc sides
+  if (g.mode === 'abc' && slot.role === 'left')  card.classList.add('wrong');
+  if (g.mode === 'abc' && slot.role === 'right') card.classList.add('correct');
+  // Neon for ab mode
+  if (g.mode !== 'abc') {
+    if (slot.mark === 'correct') card.classList.add('correct');
+    if (slot.mark === 'wrong')   card.classList.add('wrong');
+  }
+
+  const isSideCovered = (g.mode === 'abc' && slot.role !== 'center');
+  const isImage = slot.fileType && slot.fileType.startsWith('image/');
+
+  const mediaHtml = isImage
+    ? `<img class="slot-media" style="width:100%;height:100%;object-fit:contain;display:block;background:#000;" />`
+    : `<video muted loop playsinline webkit-playsinline></video>`;
+
+  // Compute initial text visibility from saved state
+  const isCenter = slot.role === 'center';
+  const isSideAbc = g.mode === 'abc' && isSideCovered;
+  // Default: sides hidden when covered, center/ab shown
+  // textToggled flips that default
+  let initialTextDisplay;
+  if (isSideAbc) {
+    initialTextDisplay = slot.textToggled ? '' : 'none'; // toggled = force show
+  } else {
+    initialTextDisplay = slot.textToggled ? 'none' : ''; // toggled = force hide
+  }
+
+  card.innerHTML = `
+    <div class="video-wrap">
+      ${mediaHtml}
+      ${isSideCovered ? '<div class="video-cover">👁️</div>' : ''}
+      ${!isImage ? '<div class="sound-indicator">🔉</div>' : ''}
+      <button class="text-toggle-btn ${slot.textToggled ? 'active' : ''}" title="Mostrar/esconder texto">T</button>
+      <button class="remove-btn">✕</button>
+    </div>
+    ${skipText ? '' : `<div class="card-text-wrap${isSideCovered && !slot.textToggled ? ' unlock-visible' : ''}" style="display:${initialTextDisplay}">
+      <div class="card-text" contenteditable="true" spellcheck="false" data-placeholder="">${slot.text || ''}</div>
+    </div>`}
+  `;
+
+  if (isSideAbc && slot.textToggled) card.dataset.textForced = '1';
+
+  // NOTE: src is set later in renderGroup after blob is created
+
+  const video = isImage ? null : card.querySelector('video');
+
+  // ── SIDE COVER LOGIC ──
+  if (isSideCovered) {
+    if (video) { video.loop = false; video.muted = true; }
+
+    const cover = card.querySelector('.video-cover');
+    const textWrap = card.querySelector('.card-text-wrap');
+
+    const recover = () => {
+      const textEl = card.querySelector('.card-text');
+      if (textEl && document.activeElement === textEl) return;
+      if (video) { video.pause(); video.muted = true; }
+      // Don't re-show cover if unlock-all is active
+      if (!document.body.classList.contains('unlock-all-mode')) {
+        cover.style.display = '';
+        // Only hide text if not force-shown
+        if (card.dataset.textForced !== '1') textWrap.style.display = 'none';
+      }
+      const cw = document.querySelector(`.trio-center .video-wrap`);
+      if (cw) cw.style.filter = '';
+      updateSoundIndicators();
+    };
+
+    cover.addEventListener('click', e => {
+      e.stopPropagation();
+      card.closest('.video-trio') && card.closest('.video-trio').querySelectorAll('.video-cover').forEach(oc => {
+        if (oc !== cover && oc.style.display === 'none') {
+          oc.style.display = '';
+          const ov = oc.closest('.video-wrap').querySelector('video');
+          if (ov) { ov.pause(); ov.muted = true; }
+          const oc2 = oc.closest('.card');
+          if (oc2) oc2.querySelector('.card-text-wrap').style.display = 'none';
+        }
+      });
+      cover.style.display = 'none';
+      textWrap.style.display = '';
+      const cw = document.querySelector('.trio-center .video-wrap');
+      if (cw) cw.style.filter = 'brightness(0.3) saturate(0)';
+      document.querySelectorAll('video').forEach(v => { v.muted = true; });
+      if (video) { video.muted = false; video.currentTime = 0; video.play().catch(() => {}); }
+      updateSoundIndicators();
+    });
+
+    if (video) video.addEventListener('ended', recover);
+    card._recover = recover;
+  }
+
+  // ── CLICK / TAP HANDLER ──
+  const videoWrap = card.querySelector('.video-wrap');
+  const videoEl = card.querySelector('video');
+
+  videoWrap.addEventListener('click', e => {
+    if (e.target.classList.contains('remove-btn')) return;
+    if (e.target.classList.contains('video-cover')) return;
+    if (e.target.classList.contains('text-toggle-btn')) return;
+
+    if (isSideCovered) {
+      if (document.body.classList.contains("unlock-all-mode")) {
+        const willUnmute = videoEl.muted;
+        if (willUnmute) document.querySelectorAll("video").forEach(v => { v.muted = true; });
+        videoEl.muted = !willUnmute;
+        updateSoundIndicators();
+        return;
+      }
+      const cover = card.querySelector(".video-cover");
+      if (cover && cover.style.display === "none") card._recover && card._recover();
+      return;
+    }
+
+    // Center slot: restart + toggle sound
+    if (slot.role === 'center') {
+      // Block open sides
+      document.querySelectorAll('.video-cover').forEach(cover => {
+        if (cover.style.display === 'none') {
+          cover.style.display = '';
+          const sv = cover.closest('.video-wrap').querySelector('video');
+          if (sv) { sv.pause(); sv.muted = true; }
+          const sc = cover.closest('.card');
+          if (sc) sc.querySelector('.card-text-wrap').style.display = 'none';
+        }
+      });
+      const cw2 = document.querySelector('.trio-center .video-wrap');
+      if (cw2) cw2.style.filter = '';
+      const willUnmute = videoEl.muted;
+      document.querySelectorAll('video').forEach(v => { v.muted = true; });
+      videoEl.muted = !willUnmute;
+      videoEl.currentTime = 0;
+      videoEl.play().catch(() => {});
+      updateSoundIndicators();
+      return;
+    }
+
+    // Normal toggle sound
+    const willUnmute = videoEl.muted;
+    if (willUnmute) document.querySelectorAll('video').forEach(v => { v.muted = true; });
+    videoEl.muted = !willUnmute;
+    updateSoundIndicators();
+  });
+
+  // ── LONG PRESS → cycle colors (ab mode only) ──
+  let _pressTimer = null;
+  videoWrap.addEventListener('pointerdown', e => {
+    if (e.target.classList.contains('remove-btn')) return;
+    if (e.target.classList.contains('video-cover')) return;
+    if (e.target.classList.contains('text-toggle-btn')) return;
+    if (g.mode !== 'ab') return;
+    _pressTimer = setTimeout(() => {
+      _pressTimer = null;
+      const cycle = { 'null': 'correct', 'correct': 'wrong', 'wrong': null };
+      slot.mark = cycle[String(slot.mark)];
+      card.classList.remove('correct', 'wrong');
+      if (slot.mark) card.classList.add(slot.mark);
+      saveMeta();
+    }, 500);
+  });
+  const cancelPress = () => { clearTimeout(_pressTimer); _pressTimer = null; };
+  videoWrap.addEventListener('pointerup', cancelPress);
+  videoWrap.addEventListener('pointercancel', cancelPress);
+  videoWrap.addEventListener('pointermove', cancelPress);
+
+  // ── TEXT TOGGLE BUTTON ──
+  card.querySelector('.text-toggle-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    const textWrap = card.querySelector('.card-text-wrap');
+    if (!textWrap) return;
+    const btn = e.currentTarget;
+
+    if (g.mode === 'solo') {
+      // Solo: toggle the external solo-text-block visibility
+      slot.textToggled = !slot.textToggled;
+      const soloTextBlock = card.closest('.solo-card-wrapper') && card.closest('.solo-card-wrapper').querySelector('.solo-text-block');
+      if (soloTextBlock) soloTextBlock.style.display = slot.textToggled ? 'none' : '';
+      btn.classList.toggle('active', slot.textToggled);
+    } else if (g.mode === 'abc') {
+      if (slot.role === 'center') {
+        slot.textToggled = !slot.textToggled;
+        textWrap.style.display = slot.textToggled ? 'none' : '';
+        btn.classList.toggle('active', slot.textToggled);
+      } else {
+        slot.textToggled = !slot.textToggled;
+        if (slot.textToggled) {
+          card.dataset.textForced = '1';
+          textWrap.style.display = '';
+          textWrap.classList.remove('unlock-visible'); // T is forcing show, no need for unlock-visible
+          btn.classList.add('active');
+        } else {
+          delete card.dataset.textForced;
+          const cover = card.querySelector('.video-cover');
+          // cover might be hidden by unlock-all mode (display:none via CSS), check body class
+          const coverActuallyVisible = cover && cover.style.display !== 'none' && !document.body.classList.contains('unlock-all-mode');
+          textWrap.style.display = coverActuallyVisible ? 'none' : '';
+          textWrap.classList.add('unlock-visible'); // restore unlock-visible so unlock-all can control it
+          btn.classList.remove('active');
+        }
+      }
+    } else {
+      slot.textToggled = !slot.textToggled;
+      textWrap.style.display = slot.textToggled ? 'none' : '';
+      btn.classList.toggle('active', slot.textToggled);
+    }
+    saveMeta();
+  });
+
+  // ── REMOVE ──
+  card.querySelector('.remove-btn').addEventListener('click', async e => {
+    e.stopPropagation();
+    slot.hasVideo = false;
+    slot.videoUrl = null;
+    slot.text = '';
+    slot.mark = null;
+    await dbDelete(DB_VIDEO, slot.id);
+    saveMeta();
+    // Replace card with empty slot in DOM
+    const emptySlot = buildSlotEl(g, slot);
+    card.replaceWith(emptySlot);
+  });
+
+  // ── TEXT EDITING ──
+  const textEl = card.querySelector('.card-text');
+  if (textEl) {
+  textEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const br = document.createElement('br');
+      range.insertNode(br);
+      range.setStartAfter(br);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      slot.text = textEl.innerText;
+    }
+  });
+  textEl.addEventListener('input', () => {
+    slot.text = textEl.innerText;
+    applyQuoteHighlight(textEl);
+    saveMeta();
+  });
+  textEl.addEventListener('blur', () => applyQuoteHighlight(textEl));
+  if (slot.text) setTimeout(() => applyQuoteHighlight(textEl), 0);
+  }
+
+  return card;
+}
+
+// ═══════════════════════════════════════════════════════
+// ADD / DELETE GROUP
+// ═══════════════════════════════════════════════════════
+function openModeSelector() {
+  document.getElementById('modeOverlay').classList.add('open');
+}
+function closeModeSelector(e) {
+  if (e.target === document.getElementById('modeOverlay'))
+    document.getElementById('modeOverlay').classList.remove('open');
+}
+
+function addGroup(silent, mode) {
+  mode = mode || 'ab';
+  document.getElementById('modeOverlay').classList.remove('open');
+  const gid = uid();
+  const slots = mode === 'note'
+    ? [
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null, role: 'note-text' },
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null, role: 'note-video' }
+      ]
+    : mode === 'solo'
+    ? [
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null, role: 'center' }
+      ]
+    : mode === 'abc'
+    ? [
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null, role: 'center' },
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null, role: 'left' },
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null, role: 'right' }
+      ]
+    : [
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null },
+        { id: uid(), hasVideo: false, videoUrl: null, text: '', mark: null }
+      ];
+  groups.push({ id: gid, title: '', mode, neonHidden: false, slots });
+  saveMeta();
+  if (!silent) renderGroup(groups.length - 1);
+}
+
+async function deleteGroup(gid) {
+  const idx = groups.findIndex(g => g.id === gid);
+  if (idx === -1) return;
+  // Delete videos from DB
+  for (const s of groups[idx].slots) {
+    if (s.hasVideo) await dbDelete(DB_VIDEO, s.id);
+  }
+  groups.splice(idx, 1);
+  saveMeta();
+  if (groups.length === 0) { addGroup(false); return; }
+  const newIdx = Math.min(idx, groups.length - 1);
+  renderGroup(newIdx);
+}
+
+// ═══════════════════════════════════════════════════════
+// FILE INPUT
+// ═══════════════════════════════════════════════════════
+document.getElementById('fileInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const isVideo = file.type.startsWith('video/');
+  const isImage = file.type.startsWith('image/');
+  if (!isVideo && !isImage) return;
+
+  for (const g of groups) {
+    const slot = g.slots.find(s => s.id === pendingSlotId);
+    if (slot) {
+      await saveVideoToDB(slot.id, file); // works for images too (ArrayBuffer)
+      slot.hasVideo = true;
+      slot.fileType = file.type; // store type
+      saveMeta();
+
+      const groupEl = document.querySelector(`.group[data-gid="${g.id}"]`);
+      if (groupEl) {
+        const emptyEl = groupEl.querySelector(`[data-slot-id="${slot.id}"]`);
+        if (emptyEl) {
+          const newCard = buildSlotEl(g, slot);
+          emptyEl.replaceWith(newCard);
+          const blob = await getVideoBlob(slot.id);
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            slot.videoUrl = url;
+            trackBlob(url, newCard.querySelector('video, img'));
+            if (isVideo) {
+              const videoEl = newCard.querySelector('video');
+              if (videoEl) {
+                videoEl.src = url;
+                videoEl.load();
+                const isCovered = g.mode === 'abc' && slot.role !== 'center';
+                if (!isCovered) safePlay(videoEl);
+              }
+            } else {
+              const imgEl = newCard.querySelector('img.slot-media');
+              if (imgEl) imgEl.src = url;
+            }
+          }
+        }
+      }
+      break;
+    }
+  }
+  pendingSlotId = null;
+  this.value = '';
+});
+
+// ═══════════════════════════════════════════════════════
+// EXPORT / IMPORT (base64 for JSON portability)
+// ═══════════════════════════════════════════════════════
+async function exportData() {
+  const now = new Date();
+  const meses = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+  const suggestedName = `TREINO_DIA_${now.getDate()}_${meses[now.getMonth()]}.json`;
+
+  const btn = document.querySelector('.header-btn[onclick*="exportData"]');
+  const origText = btn ? btn.textContent : '';
+  let exported = 0, total = groups.reduce((n, g) => n + g.slots.filter(s => s.hasVideo).length, 0);
+  if (btn) btn.textContent = `⏳ 0/${total}`;
+
+  const exportGroups = await Promise.all(groups.map(async g => ({
+    id: g.id, title: g.title, mode: g.mode, neonHidden: g.neonHidden || false, category: g.category || null,
+    slots: await Promise.all(g.slots.map(async s => {
+      let videoBase64 = null;
+      if (s.hasVideo) {
+        try {
+          const blob = await getVideoBlob(s.id);
+          if (blob) {
+            videoBase64 = await new Promise((res, rej) => {
+              const r = new FileReader();
+              r.onload = () => res(r.result);
+              r.onerror = () => rej(r.error);
+              r.readAsDataURL(blob);
+            });
+          }
+        } catch(e) {
+          console.warn('Export: could not read media for slot', s.id, e);
+        }
+        exported++;
+        if (btn) btn.textContent = `⏳ ${exported}/${total}`;
+      }
+      return {
+        id: s.id,
+        text: s.text,
+        mark: s.mark,
+        role: s.role || null,
+        fileType: s.fileType || null,
+        textToggled: s.textToggled || false,
+        videoBase64
+      };
+    }))
+  })));
+
+  if (btn) btn.textContent = origText;
+
+  const json = JSON.stringify({ version: 2, groups: exportGroups, categories: getCategories() }, null, 2);
+
+  // Convert to ArrayBuffer BEFORE opening picker — avoids 0-byte bug on Android
+  const jsonBlob = new Blob([json], { type: 'application/json' });
+  const arrayBuffer = await jsonBlob.arrayBuffer();
+
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [{ description: 'Backup Frame', accept: { 'application/json': ['.json'] } }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(arrayBuffer);
+      await writable.close();
+      return;
+    } catch(e) {
+      if (e.name === 'AbortError') return;
+      // Fall through to download
+    }
+  }
+
+  // Fallback
+  const url = URL.createObjectURL(jsonBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = suggestedName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('importInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data.groups) throw new Error('Invalid');
+
+    // Show progress
+    const btn = document.querySelector('.header-btn[onclick*="importInput"]');
+    const origText = btn ? btn.textContent : '';
+    if (btn) btn.textContent = '⏳ Importando...';
+
+    // Clear old data
+    for (const g of groups)
+      for (const s of g.slots)
+        if (s.hasVideo) await dbDelete(DB_VIDEO, s.id);
+
+    groups = [];
+
+    let loaded = 0, total = 0;
+    for (const g of data.groups)
+      for (const s of g.slots)
+        if (s.videoBase64) total++;
+
+    for (const g of data.groups) {
+      const slots = [];
+      for (const s of g.slots) {
+        let hasVideo = false;
+        if (s.videoBase64) {
+          try {
+            const res = await fetch(s.videoBase64);
+            const blob = await res.blob();
+            const buf = await blob.arrayBuffer();
+            // Use fileType from slot metadata (more reliable than blob.type)
+            const mimeType = s.fileType || blob.type || 'application/octet-stream';
+            await dbPut(DB_VIDEO, s.id, { buffer: buf, type: mimeType });
+            hasVideo = true;
+            loaded++;
+            if (btn) btn.textContent = `⏳ ${loaded}/${total}`;
+          } catch(mediaErr) {
+            console.warn('Failed to load media for slot', s.id, mediaErr);
+          }
+        }
+        slots.push({
+          id: s.id,
+          text: s.text || '',
+          mark: s.mark || null,
+          role: s.role || null,
+          fileType: s.fileType || null,
+          textToggled: s.textToggled || false,
+          hasVideo,
+          videoUrl: null
+        });
+      }
+      groups.push({
+        id: g.id,
+        title: g.title || '',
+        mode: g.mode || 'ab',
+        neonHidden: g.neonHidden || false,
+        category: g.category || null,
+        slots
+      });
+    }
+
+    // Restore global categories list
+    if (data.categories && Array.isArray(data.categories)) {
+      const existing = getCategories();
+      const merged = Array.from(new Set([...existing, ...data.categories]));
+      saveCategories(merged);
+    }
+    sortGroupsByCategory();
+    saveMeta();
+    if (btn) btn.textContent = origText;
+    renderGroup(0);
+  } catch(err) {
+    console.error('Import error:', err);
+    alert('Erro ao importar: ' + err.message);
+    const btn = document.querySelector('.header-btn[onclick*="importInput"]');
+    if (btn) btn.textContent = '⬇ Importar';
+  }
+  this.value = '';
+});
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function toggleReveal() {
+  document.body.classList.toggle('reveal-mode');
+  document.getElementById('eyeBtn').classList.toggle('active');
+}
+
+function toggleNeonClear() {
+  const g = groups[currentGroupIndex];
+  if (!g) return;
+  g.neonHidden = !g.neonHidden;
+  saveMeta();
+  // Update all cards in current group
+  document.querySelectorAll('.card').forEach(card => {
+    if (g.neonHidden) {
+      card.classList.add('neon-hidden');
+    } else {
+      card.classList.remove('neon-hidden');
+    }
+  });
+  document.getElementById('neonClearBtn').classList.toggle('active', g.neonHidden);
+}
+
+function toggleUnlockAll() {
+  const isActive = document.body.classList.toggle('unlock-all-mode');
+  const btn = document.getElementById('unlockAllBtn');
+  btn.classList.toggle('active', isActive);
+  btn.textContent = 'R';
+
+  if (isActive) {
+    // Play all side slot videos (covers are now hidden via CSS)
+    document.querySelectorAll('.card[data-role="left"] video, .card[data-role="right"] video').forEach(v => {
+      if (v.src) { v.muted = true; v.loop = true; safePlay(v); }
+    });
+  } else {
+    // Re-cover: pause side videos and restore cover visibility
+    document.querySelectorAll('.card[data-role="left"], .card[data-role="right"]').forEach(card => {
+      const cover = card.querySelector('.video-cover');
+      const textWrap = card.querySelector('.card-text-wrap');
+      const v = card.querySelector('video');
+      if (cover) cover.style.display = ''; // restore cover (CSS unlock-all rule gone)
+      if (v) { v.pause(); v.muted = true; }
+      // Only hide text if not force-shown by T
+      if (textWrap && card.dataset.textForced !== '1') textWrap.style.display = 'none';
+    });
+    // Restore center filter if any
+    document.querySelectorAll('.trio-center .video-wrap').forEach(cw => cw.style.filter = '');
+    updateSoundIndicators();
+  }
+}
+
+function updateSoundIndicators() {
+  document.querySelectorAll('video').forEach(v => {
+    const ind = v.closest('.video-wrap') && v.closest('.video-wrap').querySelector('.sound-indicator');
+    if (ind) ind.style.display = v.muted ? 'none' : 'block';
+  });
+}
+
+function applyQuoteHighlight(el) {
+  const sel = window.getSelection();
+  let cursorOffset = 0;
+  const hasFocus = document.activeElement === el;
+  if (hasFocus && sel.rangeCount > 0) {
+    const pre = document.createRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(sel.getRangeAt(0).startContainer, sel.getRangeAt(0).startOffset);
+    cursorOffset = pre.toString().length;
+  }
+  const raw = el.innerHTML
+    .replace(/<br\s*\/?>/gi, '\x00BR\x00')
+    .replace(/<mark>(.*?)<\/mark>/g, '$1')
+    .replace(/"([^"]*?)"/g, '"<mark>$1</mark>"')
+    .replace(/\x00BR\x00/g, '<br>');
+  el.innerHTML = raw;
+  if (hasFocus) restoreCursor(el, cursorOffset);
+}
+
+function restoreCursor(el, offset) {
+  const sel = window.getSelection();
+  const range = document.createRange();
+  let count = 0, found = false;
+  function walk(node) {
+    if (found) return;
+    if (node.nodeType === 3) {
+      const next = count + node.length;
+      if (offset <= next) { range.setStart(node, offset - count); range.collapse(true); found = true; }
+      count = next;
+    } else { for (const c of node.childNodes) { walk(c); if (found) break; } }
+  }
+  walk(el);
+  if (!found) { range.selectNodeContents(el); range.collapse(false); }
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+function debounceSave() { saveMeta(); }
+function saveState() { saveMeta(); }
+function observeGroup() {}
+function setupVideoObserver() {}
+function renderAll() { renderGroup(currentGroupIndex); }
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════
+// FILTER
+// ═══════════════════════════════════════════════════════
+let activeFilter = null;
+
+function openFilterSheet() {
+  // Sync selection highlight
+  ['solo','ab','abc','note'].forEach(m => {
+    document.getElementById('filter-' + m).classList.toggle('selected', activeFilter === m);
+  });
+  document.getElementById('filterOverlay').classList.add('open');
+}
+
+function closeFilterSheet(e) {
+  if (e.target === document.getElementById('filterOverlay'))
+    document.getElementById('filterOverlay').classList.remove('open');
+}
+
+function applyFilter(mode) {
+  activeFilter = mode;
+  document.getElementById('filterOverlay').classList.remove('open');
+  document.getElementById('filterFab').classList.add('active');
+  navigateToFirstFiltered();
+}
+
+function clearFilter() {
+  activeFilter = null;
+  document.getElementById('filterOverlay').classList.remove('open');
+  document.getElementById('filterFab').classList.remove('active');
+  renderGroup(currentGroupIndex);
+}
+
+function navigateToFirstFiltered() {
+  if (!activeFilter) { renderGroup(currentGroupIndex); return; }
+  // Find first group matching the filter, starting from current
+  let idx = groups.findIndex((g, i) => i >= currentGroupIndex && g.mode === activeFilter);
+  if (idx === -1) idx = groups.findIndex(g => g.mode === activeFilter);
+  if (idx === -1) { alert('Nenhum grupo com esse modo.'); return; }
+  renderGroup(idx);
+}
+
+// Override setupScroll to respect filter during swipe navigation
+const _origSetupScroll = setupScroll;
+
+function getNextFilteredIndex(dir) {
+  if (!activeFilter) return dir > 0 ? currentGroupIndex + 1 : currentGroupIndex - 1;
+  let idx = currentGroupIndex + dir;
+  while (idx >= 0 && idx < groups.length) {
+    if (groups[idx].mode === activeFilter) return idx;
+    idx += dir;
+  }
+  return -1;
+}
+
+async function init() {
+  const loaded = loadMeta();
+  setupScrollFiltered();
+  if (!loaded || groups.length === 0) {
+    addGroup(false);
+  } else {
+    renderGroup(0);
+  }
+}
+
+function setupScrollFiltered() {
+  const container = document.getElementById('groups-container');
+  let startY = 0;
+
+  container.addEventListener('touchstart', e => {
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  container.addEventListener('touchend', e => {
+    if (_scrollLock) return;
+    const dy = startY - e.changedTouches[0].clientY;
+    if (Math.abs(dy) < 40) return;
+    _scrollLock = true;
+    const dir = dy > 0 ? 1 : -1;
+    const next = getNextFilteredIndex(dir);
+    if (next >= 0 && next < groups.length) renderGroup(next);
+    setTimeout(() => { _scrollLock = false; }, 400);
+  }, { passive: true });
+}
+
+
+
+// ═══════════════════════════════════════════════════════
+// CATEGORIES
+// ═══════════════════════════════════════════════════════
+let _catTargetGroupId = null;
+
+function getCategories() {
+  try { return JSON.parse(localStorage.getItem('frame_categories') || '[]'); }
+  catch(e) { return []; }
+}
+function saveCategories(cats) {
+  localStorage.setItem('frame_categories', JSON.stringify(cats));
+}
+
+function openCatModal(groupId) {
+  _catTargetGroupId = groupId;
+  const g = groups.find(g => g.id === groupId);
+  renderCatList(g ? g.category : null);
+  document.getElementById('catModalOverlay').classList.add('open');
+  document.getElementById('catAddInput').value = '';
+}
+function closeCatModal() {
+  document.getElementById('catModalOverlay').classList.remove('open');
+  _catTargetGroupId = null;
+}
+
+function renderCatList(selectedCat) {
+  const cats = getCategories();
+  const list = document.getElementById('catList');
+  list.innerHTML = '';
+
+  // "Sem categoria" option
+  const noneEl = document.createElement('div');
+  noneEl.className = 'cat-item' + (!selectedCat ? ' selected' : '');
+  noneEl.textContent = '— sem categoria';
+  noneEl.addEventListener('click', () => selectCategory(null));
+  list.appendChild(noneEl);
+
+  cats.forEach(cat => {
+    const row = document.createElement('div');
+    row.className = 'cat-item' + (selectedCat === cat ? ' selected' : '');
+
+    const label = document.createElement('span');
+    label.textContent = cat;
+    label.style.flex = '1';
+    label.addEventListener('click', () => selectCategory(cat));
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'cat-item-del';
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteCategoryItem(cat);
+    });
+
+    row.appendChild(label);
+    row.appendChild(delBtn);
+    list.appendChild(row);
+  });
+}
+
+function selectCategory(cat) {
+  if (!_catTargetGroupId) return;
+  const g = groups.find(g => g.id === _catTargetGroupId);
+  if (!g) return;
+  g.category = cat;
+  saveMeta();
+  // Re-sort groups by category
+  sortGroupsByCategory();
+  closeCatModal();
+  // Find new index of this group after sort
+  const newIdx = groups.findIndex(g => g.id === _catTargetGroupId);
+  renderGroup(newIdx >= 0 ? newIdx : currentGroupIndex);
+}
+
+function addNewCategory() {
+  const input = document.getElementById('catAddInput');
+  const val = input.value.trim();
+  if (!val) return;
+  const cats = getCategories();
+  if (!cats.includes(val)) {
+    cats.push(val);
+    saveCategories(cats);
+  }
+  input.value = '';
+  // Re-render list keeping current selection
+  const g = groups.find(g => g.id === _catTargetGroupId);
+  renderCatList(g ? g.category : null);
+}
+
+function deleteCategoryItem(cat) {
+  const cats = getCategories().filter(c => c !== cat);
+  saveCategories(cats);
+  // Remove from groups that had this category
+  groups.forEach(g => { if (g.category === cat) g.category = null; });
+  saveMeta();
+  const g = groups.find(g => g.id === _catTargetGroupId);
+  renderCatList(g ? g.category : null);
+}
+
+function sortGroupsByCategory() {
+  groups.sort((a, b) => {
+    const ca = a.category || '￿'; // null categories go last
+    const cb = b.category || '￿';
+    if (ca < cb) return -1;
+    if (ca > cb) return 1;
+    return 0;
+  });
+  saveMeta();
+}
+
+// Close cat modal on overlay click
+document.getElementById('catModalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeCatModal();
+});
+// Add category on Enter
+document.getElementById('catAddInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addNewCategory(); }
+});
+
+
+init();
+
+function toggleCatDropdown() {
+  const dropdown = document.getElementById('catDropdown');
+  const isOpen = dropdown.classList.contains('open');
+  if (isOpen) { dropdown.classList.remove('open'); return; }
+  renderCatDropdown();
+  dropdown.classList.add('open');
+}
+
+function renderCatDropdown() {
+  const dropdown = document.getElementById('catDropdown');
+  dropdown.innerHTML = '';
+  const cats = getCategories();
+  if (!cats.length) {
+    const empty = document.createElement('div');
+    empty.className = 'cat-dropdown-empty';
+    empty.textContent = 'Nenhuma categoria criada';
+    dropdown.appendChild(empty);
+    return;
+  }
+  cats.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-dropdown-item';
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      dropdown.classList.remove('open');
+      goToCategory(cat);
+    });
+    dropdown.appendChild(btn);
+  });
+}
+
+function goToCategory(cat) {
+  const idx = groups.findIndex(g => g.category === cat);
+  if (idx >= 0) renderGroup(idx);
+}
+
+// Close dropdown when tapping outside
+document.addEventListener('click', (e) => {
+  const btn = document.getElementById('categoriesBtn');
+  const dd = document.getElementById('catDropdown');
+  if (btn && dd && !btn.contains(e.target) && !dd.contains(e.target)) {
+    dd.classList.remove('open');
+  }
+});
+
+
+window.addEventListener('resize', () => {
+  const g = document.querySelector('.group');
+  if (g) fitGroupToScreen(g);
+});
+
+// Register Service Worker
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(err => console.warn("SW:", err));
+  });
+}
+</script>
+
+</body>
+</html>
